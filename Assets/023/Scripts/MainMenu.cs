@@ -8,10 +8,17 @@ namespace Game023
     public class MainMenu : MonoBehaviour
     {
         // Start is called once before the first execution of Update after the MonoBehaviour is created
-        void Start()
-        {
+        [SerializeField] private float menuAnimationSpeed = 0.5f;
 
-        }
+    private void Start()
+    {
+        Time.timeScale = menuAnimationSpeed;
+    }
+
+    private void OnDestroy()
+    {
+        Time.timeScale = 1f;
+    }
 
         // Update is called once per frame
         void Update()
