@@ -1,3 +1,10 @@
+# ============================================================
+# .gitignore - Unity 6 (2D Platformer 023)
+# Zasada: do repo idą tylko Assets/, Packages/ i ProjectSettings/.
+# Resztę Unity odtwarza samo przy otwarciu projektu.
+# ============================================================
+
+# --- Foldery generowane przez Unity ---
 /[Ll]ibrary/
 /[Tt]emp/
 /[Oo]bj/
@@ -7,12 +14,20 @@
 /[Uu]ser[Ss]ettings/
 /[Mm]emoryCaptures/
 /[Rr]ecordings/
-.vs/
-.idea/
-.vscode/
+
+# Sceny awaryjne po crashu edytora (lokalne, nie do repo)
+/[Aa]ssets/_Recovery/
+/[Aa]ssets/_Recovery.meta
+
+# Narzędzia Asset Store / pluginy Plastic
+/[Aa]ssets/AssetStoreTools*
+/[Aa]ssets/Plugins/PlasticSCM*
+
+# --- Pliki generowane przez IDE (Unity robi je od nowa) ---
 *.csproj
 *.unityproj
 *.sln
+*.slnx
 *.suo
 *.tmp
 *.user
@@ -27,9 +42,42 @@
 *.pidb.meta
 *.pdb.meta
 *.mdb.meta
-sysinfo.txt
+
+# Ustawienia IDE (każdy ma swoje)
+.vs/
+.vscode/
+.idea/
+.consulo/
+*.DotSettings.user
+
+# --- Plastic SCM (lokalne dane, nie do gita) ---
+.plastic/
+
+# --- Buildy i paczki ---
 *.apk
 *.aab
-*.unitypackage
 *.app
+*.unitypackage
+*.unitypackage.meta
+/[Ee]xported[Oo]bj/
+
+# --- Crash reporty, logi, pliki systemowe ---
+sysinfo.txt
 crashlytics-build.properties
+mono_crash.*
+~UnityDirMonSyncFile~*
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# --- Addressables (gdyby kiedyś doszły) ---
+/[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/*/*.bin*
+/[Aa]ssets/[Ss]treaming[Aa]ssets/aa.meta
+/[Aa]ssets/[Ss]treaming[Aa]ssets/aa/*
+
+# --- Lokalny workspace Claude (tylko u Pawła) ---
+/AGENTS.md
+/CLAUDE.md
+/CLAUDE.local.md
+/ai/
+/.claude/
