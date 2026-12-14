@@ -30,6 +30,11 @@ namespace Game023
             StartCoroutine(StartGame("Level1"));
         }
 
+        public void OnLevel2ButtonPressed()
+        {
+            StartCoroutine(StartGame("Level2"));
+        }
+
         public void OnExitToDesktopButtonPressed()
         {
 #if UNITY_EDITOR

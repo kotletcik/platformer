@@ -48,9 +48,10 @@ namespace Game023
             if (instance == null)
             {
                 instance = this;
-                if (!PlayerPrefs.HasKey(keyHighScore))
+                string highScoreKey = GetHighScoreKey();
+                if (!PlayerPrefs.HasKey(highScoreKey))
                 {
-                    PlayerPrefs.SetInt(keyHighScore, 0);
+                    PlayerPrefs.SetInt(highScoreKey, 0);
                 }
                 if (scoreLabel != null)
                 {
@@ -80,6 +81,12 @@ namespace Game023
             }
         }
 
+        private string GetHighScoreKey()
+        {
+            string sceneName = SceneManager.GetActiveScene().name;
+            return sceneName == "Level1" ? keyHighScore : $"HighScore{sceneName}";
+        }
+
         void SetGameState(GameState newGameState)
         {
             currentGameState = newGameState;
@@ -97,23 +104,20 @@ namespace Game023
             }
             if (newGameState == GameState.GS_LEVEL_COMPLETED)
             {
-                Scene currentScene = SceneManager.GetActiveScene();
-                if (currentScene.name == "Level1")
+                string highScoreKey = GetHighScoreKey();
+                int highScore = PlayerPrefs.GetInt(highScoreKey, 0);
+                if (highScore < score)
                 {
-                    int highScore = PlayerPrefs.GetInt(keyHighScore);
-                    if (highScore < score)
-                    {
-                        highScore = score;
-                        PlayerPrefs.SetInt(keyHighScore, highScore);
-                    }
-                    if (levelCompletedScoreLabel != null)
-                    {
-                        levelCompletedScoreLabel.text = score.ToString();
-                    }
-                    if (highScoreLabel != null)
-                    {
-                        highScoreLabel.text = highScore.ToString();
-                    }
+                    highScore = score;
+                    PlayerPrefs.SetInt(highScoreKey, highScore);
+                }
+                if (levelCompletedScoreLabel != null)
+                {
+                    levelCompletedScoreLabel.text = score.ToString();
+                }
+                if (highScoreLabel != null)
+                {
+                    highScoreLabel.text = highScore.ToString();
                 }
             }
         }

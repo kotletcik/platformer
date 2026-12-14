@@ -27,6 +27,12 @@ namespace Game023
 
         private float vertical;
 
+        private SwingingVine currentVine = null;
+        private SwingingVine lastVine = null;
+        private float vineGrabDistance = 3.0f;
+        private float vineRegrabTimer = 0f;
+        private float vineAirControlTimer = 0f;
+
         void OnTriggerEnter2D(Collider2D col)
         {
             if (col.CompareTag("Exit"))
@@ -46,6 +52,8 @@ namespace Game023
             if (col.CompareTag("LevelFall"))
             {
                 Debug.Log("Player has fallen....");
+                ReleaseVine(false);
+                rb2D.linearVelocity = Vector2.zero;
                 GameManager.instance.AddLives(-1);
                 transform.position = startPosition;
                 //Debug.LogFormat("Utrata życia! Pozostała liczba żyć: {0}", GameManager.instance.GetLives());
@@ -66,6 +74,8 @@ namespace Game023
                 }
                 else
                 {
+                    ReleaseVine(false);
+                    rb2D.linearVelocity = Vector2.zero;
                     transform.position = startPosition;
                     GameManager.instance.AddLives(-1);
 
@@ -109,6 +119,82 @@ namespace Game023
                 isLadder = true;
             }
 
+            var vine = col.GetComponentInParent<SwingingVine>();
+            if (vine != null && currentVine == null)
+            {
+                TryGrabVine(vine);
+            }
+
+        }
+
+        void OnTriggerStay2D(Collider2D col)
+        {
+            if (currentVine != null)
+            {
+                return;
+            }
+
+            var vine = col.GetComponentInParent<SwingingVine>();
+            if (vine != null)
+            {
+                TryGrabVine(vine);
+            }
+        }
+
+        private void TryGrabVine(SwingingVine vine)
+        {
+            if (vine == lastVine && vineRegrabTimer > 0f)
+            {
+                return;
+            }
+
+            float vInput = Input.GetAxisRaw("Vertical");
+            if (IsGrounded() && vInput <= 0f)
+            {
+                return;
+            }
+
+            currentVine = vine;
+            isLadder = false;
+            isClimbing = false;
+            transform.SetParent(null);
+
+            float entryHoriz = rb2D.linearVelocity.x;
+            if (Input.GetKey(KeyCode.RightArrow) || Input.GetKey(KeyCode.D)) entryHoriz += moveSpeed * 0.5f;
+            if (Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.A)) entryHoriz -= moveSpeed * 0.5f;
+
+            float distFromPivot = Vector2.Distance(vine.transform.position, transform.position);
+            vineGrabDistance = vine.ClampGrabDistance(distFromPivot);
+
+            rb2D.linearVelocity = Vector2.zero;
+            rb2D.gravityScale = 0f;
+            vine.OnPlayerGrab(entryHoriz);
+            transform.position = vine.GetWorldPointAtDistance(vineGrabDistance);
+        }
+
+        private void ReleaseVine(bool launch)
+        {
+            if (currentVine == null)
+            {
+                return;
+            }
+
+            SwingingVine released = currentVine;
+            released.OnPlayerRelease();
+            currentVine = null;
+            lastVine = released;
+            vineRegrabTimer = 0.35f;
+            rb2D.gravityScale = 1f;
+
+            if (launch)
+            {
+                float inputX = 0f;
+                if (Input.GetKey(KeyCode.RightArrow) || Input.GetKey(KeyCode.D)) inputX += 1f;
+                if (Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.A)) inputX -= 1f;
+
+                rb2D.linearVelocity = released.GetLaunchVelocity(inputX, vineGrabDistance);
+                vineAirControlTimer = 0.25f;
+            }
         }
 
         bool IsGrounded()
@@ -156,6 +242,13 @@ namespace Game023
 
         void FixedUpdate()
         {
+            if (currentVine != null)
+            {
+                rb2D.gravityScale = 0f;
+                rb2D.linearVelocity = Vector2.zero;
+                return;
+            }
+
             if (isClimbing)
             {
                 rb2D.gravityScale = 0;
@@ -164,6 +257,10 @@ namespace Game023
             else
             {
                 rb2D.gravityScale = 1;
+                if (vineAirControlTimer <= 0f && IsGrounded() && Mathf.Abs(rb2D.linearVelocity.x) > 0.01f)
+                {
+                    rb2D.linearVelocity = new Vector2(0f, rb2D.linearVelocity.y);
+                }
             }
         }
         // Update is called once per frame
@@ -172,6 +269,42 @@ namespace Game023
             if (GameManager.instance == null ||
                 GameManager.instance.currentGameState != GameState.GS_GAME)
             {
+                return;
+            }
+
+            if (vineRegrabTimer > 0f) vineRegrabTimer -= Time.deltaTime;
+            if (vineAirControlTimer > 0f) vineAirControlTimer -= Time.deltaTime;
+
+            if (currentVine != null)
+            {
+                float swingX = 0f;
+                if (Input.GetKey(KeyCode.RightArrow) || Input.GetKey(KeyCode.D))
+                {
+                    spriteRenderer.flipX = false;
+                    swingX += 1f;
+                }
+                if (Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.A))
+                {
+                    spriteRenderer.flipX = true;
+                    swingX -= 1f;
+                }
+
+                currentVine.SetSwingInput(swingX);
+
+                float climbDir = Input.GetAxisRaw("Vertical");
+                if (Mathf.Abs(climbDir) > 0.01f)
+                {
+                    vineGrabDistance = currentVine.ClampGrabDistance(vineGrabDistance - climbDir * moveSpeed * 0.6f * Time.deltaTime);
+                }
+
+                if (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space))
+                {
+                    ReleaseVine(true);
+                }
+
+                animator.SetBool("isGrounded", false);
+                animator.SetBool("isRunning", false);
+                animator.SetBool("isClimbing", true);
                 return;
             }
 
@@ -207,6 +340,14 @@ namespace Game023
             animator.SetBool("isGrounded", IsGrounded());
             animator.SetBool("isRunning", isRunning);
             animator.SetBool("isClimbing", isClimbing);
+        }
+
+        void LateUpdate()
+        {
+            if (currentVine != null)
+            {
+                transform.position = currentVine.GetWorldPointAtDistance(vineGrabDistance);
+            }
         }
     }
 }
