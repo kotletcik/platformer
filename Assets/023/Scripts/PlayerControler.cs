@@ -22,6 +22,17 @@ namespace Game023
         [Range(0.01f, 15.0f)][SerializeField] private float moveSpeed = 0.2f;
         [SerializeField] private float jumpForce = 6.0f;
 
+        [Header("Attack parameters")]
+        [SerializeField] private float attackRange = 1.4f;
+        [SerializeField] private Vector2 attackOffset = new Vector2(0.9f, 0f);
+        [SerializeField] private float attackDuration = 0.35f;
+        [SerializeField] private float attackCooldown = 0.45f;
+
+        private float attackTimer = 0f;
+        private float attackCooldownTimer = 0f;
+        private bool hasAttackParam = false;
+        private bool hasIsAttackingParam = false;
+
         private bool isLadder = false;
         private bool isClimbing = false;
 
@@ -67,9 +78,23 @@ namespace Game023
 
             if (col.CompareTag("Enemy"))
             {
-                if (transform.position.y > col.gameObject.transform.position.y)
+                var eagle = col.GetComponent<EagleController>();
+                if (eagle != null && eagle.IsDead)
+                {
+                    return;
+                }
+
+                if (attackTimer > 0f || transform.position.y > col.gameObject.transform.position.y)
                 {
                     Debug.Log("Killed an enemy");
+                    if (eagle != null)
+                    {
+                        eagle.Die();
+                    }
+                    else
+                    {
+                        col.gameObject.SetActive(false);
+                    }
                     GameManager.instance.AddEagleKilled(1);
                 }
                 else
@@ -199,7 +224,8 @@ namespace Game023
 
         bool IsGrounded()
         {
-            return Physics2D.Raycast(transform.position, Vector2.down, rayLength, groundLayer.value);
+            float effectiveRayLength = rayLength * Mathf.Max(1f, Mathf.Abs(transform.localScale.y));
+            return Physics2D.Raycast(transform.position, Vector2.down, effectiveRayLength, groundLayer.value);
         }
 
         void Jump()
@@ -218,6 +244,15 @@ namespace Game023
             rb2D = GetComponent<Rigidbody2D>();
             animator = GetComponent<Animator>();
             spriteRenderer = GetComponent<SpriteRenderer>();
+
+            if (animator != null)
+            {
+                foreach (var param in animator.parameters)
+                {
+                    if (param.name == "Attack") hasAttackParam = true;
+                    else if (param.name == "isAttacking") hasIsAttackingParam = true;
+                }
+            }
         }
 
         // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -274,6 +309,9 @@ namespace Game023
 
             if (vineRegrabTimer > 0f) vineRegrabTimer -= Time.deltaTime;
             if (vineAirControlTimer > 0f) vineAirControlTimer -= Time.deltaTime;
+            if (attackTimer > 0f) attackTimer -= Time.deltaTime;
+            if (attackCooldownTimer > 0f) attackCooldownTimer -= Time.deltaTime;
+            if (hasIsAttackingParam) animator.SetBool("isAttacking", attackTimer > 0f);
 
             if (currentVine != null)
             {
@@ -328,6 +366,13 @@ namespace Game023
                 Jump();
             }
 
+            if (!isClimbing &&
+                (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.J) || Input.GetMouseButtonDown(1)) &&
+                attackCooldownTimer <= 0f)
+            {
+                PerformAttack();
+            }
+
             vertical = Input.GetAxis("Vertical");
 
            
@@ -340,6 +385,49 @@ namespace Game023
             animator.SetBool("isGrounded", IsGrounded());
             animator.SetBool("isRunning", isRunning);
             animator.SetBool("isClimbing", isClimbing);
+        }
+
+        private void PerformAttack()
+        {
+            attackTimer = attackDuration;
+            attackCooldownTimer = attackCooldown;
+
+            if (hasAttackParam) animator.SetTrigger("Attack");
+            if (hasIsAttackingParam) animator.SetBool("isAttacking", true);
+
+            float facing = spriteRenderer != null && spriteRenderer.flipX ? -1f : 1f;
+            float scale = Mathf.Max(1f, Mathf.Abs(transform.localScale.x));
+            Vector2 hitCenter = (Vector2)transform.position + new Vector2(facing * attackOffset.x * scale, attackOffset.y * scale);
+
+            Collider2D[] hits = Physics2D.OverlapCircleAll(hitCenter, attackRange * scale);
+            foreach (var hit in hits)
+            {
+                if (!hit.CompareTag("Enemy")) continue;
+
+                var eagle = hit.GetComponent<EagleController>();
+                if (eagle != null)
+                {
+                    if (!eagle.IsDead)
+                    {
+                        eagle.Die();
+                        GameManager.instance.AddEagleKilled(1);
+                    }
+                }
+                else
+                {
+                    hit.gameObject.SetActive(false);
+                    GameManager.instance.AddEagleKilled(1);
+                }
+            }
+        }
+
+        void OnDrawGizmosSelected()
+        {
+            float facing = spriteRenderer != null && spriteRenderer.flipX ? -1f : 1f;
+            float scale = Mathf.Max(1f, Mathf.Abs(transform.localScale.x));
+            Vector3 hitCenter = transform.position + new Vector3(facing * attackOffset.x * scale, attackOffset.y * scale, 0f);
+            Gizmos.color = Color.red;
+            Gizmos.DrawWireSphere(hitCenter, attackRange * scale);
         }
 
         void LateUpdate()

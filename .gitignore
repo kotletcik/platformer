@@ -75,9 +75,17 @@ Desktop.ini
 /[Aa]ssets/[Ss]treaming[Aa]ssets/aa.meta
 /[Aa]ssets/[Ss]treaming[Aa]ssets/aa/*
 
-# --- Lokalny workspace Claude (tylko u Pawła) ---
+# --- Lokalny workspace Claude / Antigravity ---
 /AGENTS.md
 /CLAUDE.md
 /CLAUDE.local.md
+/GEMINI.md
+/.geminiignore
 /ai/
 /.claude/
+
+# --- Lokalne assety i skrypty pomocnicze do modyfikacji ---
+/[Aa]ssets/023/dark assets/
+/[Aa]ssets/023/dark assets.meta
+/[Aa]ssets/023/Editor/
+/[Aa]ssets/023/Editor.meta

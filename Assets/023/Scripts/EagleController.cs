@@ -11,6 +11,7 @@ namespace Game023
         private float startPositionX;
         [SerializeField] private float moveRange = 2.0f;
         bool isMovingRight = false;
+        private bool isDead = false;
         // Start is called once before the first execution of Update after the MonoBehaviour is created
         void Start()
         {
@@ -35,14 +36,27 @@ namespace Game023
             yield return new WaitForSeconds(0.75f);
             gameObject.SetActive(false);
         }
+        public bool IsDead => isDead;
+
+        public void Die()
+        {
+            if (isDead) return;
+            isDead = true;
+            if (animator != null)
+            {
+                animator.SetBool("isDead", true);
+            }
+            StartCoroutine(KillOnAnimationEnd());
+        }
+
         void OnTriggerEnter2D(Collider2D col)
         {
+            if (isDead) return;
             if (col.CompareTag("Player"))
             {
                 if (col.gameObject.transform.position.y > transform.position.y)
                 {
-                    animator.SetBool("isDead", true);
-                    StartCoroutine(KillOnAnimationEnd());
+                    Die();
                 }
             }
         }
