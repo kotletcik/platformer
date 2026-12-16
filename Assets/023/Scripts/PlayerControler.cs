@@ -79,7 +79,8 @@ namespace Game023
             if (col.CompareTag("Enemy"))
             {
                 var eagle = col.GetComponent<EagleController>();
-                if (eagle != null && eagle.IsDead)
+                var darkEnemy = col.GetComponent<DarkEnemyController>();
+                if ((eagle != null && eagle.IsDead) || (darkEnemy != null && darkEnemy.IsDead))
                 {
                     return;
                 }
@@ -90,6 +91,10 @@ namespace Game023
                     if (eagle != null)
                     {
                         eagle.Die();
+                    }
+                    else if (darkEnemy != null)
+                    {
+                        darkEnemy.Die();
                     }
                     else
                     {
@@ -405,11 +410,20 @@ namespace Game023
                 if (!hit.CompareTag("Enemy")) continue;
 
                 var eagle = hit.GetComponent<EagleController>();
+                var darkEnemy = hit.GetComponent<DarkEnemyController>();
                 if (eagle != null)
                 {
                     if (!eagle.IsDead)
                     {
                         eagle.Die();
+                        GameManager.instance.AddEagleKilled(1);
+                    }
+                }
+                else if (darkEnemy != null)
+                {
+                    if (!darkEnemy.IsDead)
+                    {
+                        darkEnemy.Die();
                         GameManager.instance.AddEagleKilled(1);
                     }
                 }
